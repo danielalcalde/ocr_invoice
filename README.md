@@ -73,5 +73,5 @@ ocr-invoice-eval --input-dir ./invoices --report evaluation/report.jsonl
 
 Use the same flags as the main CLI (`--model`, `--ocr`, `--extraction-backend`, `--vision-*`) to benchmark alternative setups.
 
-## Disclainer
-A large part of the code for this application was written with the help of Codex. This is the first project in which I have used AI so extensively. However, I reviewed all the code and often had to change the structure, since Codex frequently tended to produce spaghetti code. Note that the automatically written tests where not audited.
+## Disclaimer
+Much of the code for this application was written with the help of Codex. This is the first project in which I have used AI to such an extent. However, I reviewed all the code and often had to change the structure, since Codex tended to produce spaghetti code. Please note that the automatically generated tests were not audited.
