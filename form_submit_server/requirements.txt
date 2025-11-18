@@ -1,0 +1,2 @@
+# Additional dependencies required by the helper Flask app
+Flask>=3.0,<4.0

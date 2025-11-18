@@ -1,0 +1,23 @@
+llm:
+  prompt: |-
+    This document is either a medical bill (Rechnung) or a medical prescription (Rezept) written in German.
+    If it is a prescription, set the field "is_prescription" to true and fill the fields for amount, date, and reason, and leave IBAN and reference empty.
+    If it is a bill, extract the payment instructions.
+    Extract recipient, IBAN, amount, invoice date, reference  and a short reason (one or two words) for the visit (reason).
+    For the reference field, follow instructions on the bill or provide the invoice number, codes or other relevant information present in the bill.
+    Use the first IBAN that appears in the document; if the IBAN is missing, give 'DE000000'.
+    If the amount is missing, use '0.00'.
+    If the date is missing, use the date '00.00.00'.
+    If the reference is missing, use 'unknown'.
+    Note that if any payment instructions are present, "is_prescription" must be false.
+
+    Example:
+    "recipient": "Sparkasse München",
+    "IBAN": "DE79 6708 0158 0044 0123 38",
+    "amount": "825.12",
+    "invoice_date": "21.10.2025",
+    "reference": "EX01234 - 123456",
+    "reason": "blut_test",
+    "is_prescription": false
+
+    Respond only with a JSON object containing the keys from above.

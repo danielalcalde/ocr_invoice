@@ -1,0 +1,11 @@
+.env
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+*.egg-info/
+test_folder/
+build/
+run/
+TODO
+commit_message.md

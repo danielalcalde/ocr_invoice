@@ -1,0 +1,10 @@
+services:
+  form-submit-server:
+    container_name: form-submit-server
+    image: leinad:flask_form_server
+    ports:
+      - "${FORM_SUBMIT_SERVER_PORT:-8745}:8745"
+    environment:
+      FLASK_ENV: production
+    restart: unless-stopped
+
