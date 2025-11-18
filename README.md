@@ -1,6 +1,6 @@
 # ocr-invoice
 
-Lightweight tools for extracting invoice data via OCR + LLM or VLLM and generating QR-enabled PDFs. Works on local folders or Dropbox paths.
+Lightweight tools for extracting invoice data via OCR + LLM or VLLM and generating GiroCode QR codes to make paying a breeze. Works on Dropbox or locally.
 
 Paying medical bills and submitting them to health insurance is time-consuming, so I built this tool to remove the busywork. I scan invoices with the Dropbox mobile app, and a Raspberry Pi job runs ocr-invoice every few minutes. Whenever ocr-invoice finds a new bill, it renames the file and generates a PDF with a GiroCode QR code that most banking apps can scan. In my tests, the OCR + LLM pipeline succeeds about 8/10 (it struggles with rough scans), while the VLLM vision backend using `qwen2.5-vl-72b-instruct` scored 10/10.
 
