@@ -183,3 +183,65 @@ def test_evaluate_directory_verbose_prints_progress(
     )
     output = capsys.readouterr().out
     assert "[1/1] Evaluating" in output
+
+
+def test_main_honors_custom_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    input_dir = tmp_path / "cases"
+    input_dir.mkdir()
+    report_path = tmp_path / "custom_report.jsonl"
+    config_path = tmp_path / "custom_config.yaml"
+    config_path.write_text("dummy", encoding="utf-8")
+
+    sentinel_config = object()
+    sentinel_model = object()
+    recorded = {}
+
+    def fake_load_config(path: str):
+        recorded["config_path"] = path
+        return sentinel_config
+
+    def fake_resolve(args):
+        recorded["resolve_called"] = True
+        return sentinel_model
+
+    def fake_evaluate_directory(
+        folder: Path,
+        *,
+        report_path: Path,
+        pattern: str,
+        recursive: bool,
+        verbose: bool,
+        extraction_model,
+        config,
+    ):
+        recorded["folder"] = folder
+        recorded["report_path"] = report_path
+        recorded["pattern"] = pattern
+        recorded["recursive"] = recursive
+        recorded["verbose"] = verbose
+        assert extraction_model is sentinel_model
+        assert config is sentinel_config
+        summary = {field: {"evaluated": 0, "correct": 0} for field in workflow_eval.EVALUATION_FIELDS}
+        overall = {"evaluated": 0, "correct": 0}
+        doc_stats = {"documents": 0, "perfect": 0}
+        return summary, overall, doc_stats, {}
+
+    monkeypatch.setattr(workflow_eval, "load_config", fake_load_config)
+    monkeypatch.setattr(workflow_eval, "resolve_extraction_model_from_args", fake_resolve)
+    monkeypatch.setattr(workflow_eval, "evaluate_directory", fake_evaluate_directory)
+
+    exit_code = workflow_eval.main(
+        [
+            "--input-dir",
+            str(input_dir),
+            "--report",
+            str(report_path),
+            "--config",
+            str(config_path),
+        ]
+    )
+
+    assert exit_code == 0
+    assert recorded["config_path"] == str(config_path)
+    assert recorded["folder"] == input_dir
+    assert recorded["report_path"] == report_path

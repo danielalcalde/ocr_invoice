@@ -37,6 +37,7 @@ from .storage_handlers import autorename_local as _autorename_local
 
 EPC_MIN_AMOUNT = 0.01
 EPC_MAX_AMOUNT = 999_999_999.99
+EPC_MAX_NAME_LENGTH = 70
 DEFAULT_MAX_SOURCE_PDF_BYTES = 20 * 1024 * 1024  # 20 MiB
 
 
@@ -114,7 +115,11 @@ def build_epc_qr_png(recipient: str, iban: str, amount_number: Optional[float], 
     if iban_normalized and len(iban_normalized) < 5:
         iban_normalized = iban_normalized.ljust(5, "0")
 
-    kwargs = dict(name=recipient or "", iban=iban_normalized, text=reference or "")
+    recipient_name = (recipient or "").strip()
+    if len(recipient_name) > EPC_MAX_NAME_LENGTH:
+        recipient_name = recipient_name[:EPC_MAX_NAME_LENGTH]
+
+    kwargs = dict(name=recipient_name, iban=iban_normalized, text=reference or "")
     amount_value: float = EPC_MIN_AMOUNT
     if amount_number is not None:
         try:

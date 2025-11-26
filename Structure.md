@@ -49,6 +49,7 @@
 ## Evaluation Workflow (ocr_invoice/workflow_eval.py)
 - `compare_pdf_values` (line 318) re-runs extraction on original invoices and compares them with editable QR PDF fields.
 - `evaluate_directory` (line 283) iterates matching PDFs, writes JSONL reports, and aggregates accuracy statistics for IBAN/amount/date/reference fields.
+- `main` (line 403) now mirrors the primary CLI by accepting `--config`, loading custom YAML prompts via `load_config`, and passing the resulting `AppConfig` through to `evaluate_directory` plus extraction models.
 
 ## Form Submit Helper (form_submit_server/app.py)
 - `handle_submit` (line 22) ingests PDF form payloads, logs them for debugging, and returns a minimal FDF success response.

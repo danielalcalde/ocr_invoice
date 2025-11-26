@@ -146,18 +146,21 @@ def parse_structured_json_response(text: str) -> Dict:
     cleaned = re.sub(r"^```(json)?", "", text, flags=re.I).strip()
     cleaned = re.sub(r"```$", "", cleaned).strip()
 
+    def _raise_raw_response_error(reason: str) -> None:
+        sanitized = text or ""
+        raise ValueError(f"{reason}\nRaw response:\n{sanitized}")
+
     def _parse_json_fragment(payload: str) -> Dict:
         try:
             parsed = json.loads(payload)
         except Exception:
             match = re.search(r"\{.*\}", payload, re.S)
             if not match:
-                raise ValueError(f"LLM did not return JSON: {text[:200]}...")
+                _raise_raw_response_error("LLM did not return JSON.")
             parsed = json.loads(match.group(0))
         if not isinstance(parsed, dict):
-            preview = payload.strip()
-            raise ValueError(
-                f"LLM response is not a JSON object (got {type(parsed).__name__}): {preview[:200]}..."
+            _raise_raw_response_error(
+                f"LLM response is not a JSON object (got {type(parsed).__name__})."
             )
         return parsed
 

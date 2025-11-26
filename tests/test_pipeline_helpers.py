@@ -116,6 +116,30 @@ def test_build_epc_qr_png_truncates_overlong_iban():
     assert png_bytes.startswith(b"\x89PNG\r\n\x1a\n")
 
 
+def test_build_epc_qr_png_truncates_overlong_recipient(monkeypatch: pytest.MonkeyPatch):
+    captured = {}
+
+    class FakeQR:
+        def save(self, buf, kind, scale):
+            buf.write(b"\x89PNG\r\n\x1a\nrecipient")
+
+    def fake_make_epc_qr(**kwargs):
+        captured.update(kwargs)
+        return FakeQR()
+
+    monkeypatch.setattr(pipeline_module.segno_helpers, "make_epc_qr", fake_make_epc_qr)
+    long_name = "Gemeinschaftspraxis " + ("X" * 100)
+    png_bytes = build_epc_qr_png(
+        recipient=long_name,
+        iban="DE44500105175407324931",
+        amount_number=10.0,
+        reference="Invoice",
+    )
+    assert png_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    assert len(captured["name"]) == pipeline_module.EPC_MAX_NAME_LENGTH
+    assert captured["name"].startswith("Gemeinschaftspraxis ")
+
+
 @pytest.mark.parametrize(
     "value,expected",
     [

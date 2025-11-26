@@ -9,6 +9,7 @@ from ocr_invoice.llm import (
     RetryEvent,
     _resolve_decommissioned_model,
     extract_fields_with_litellm,
+    parse_structured_json_response,
 )
 
 
@@ -34,6 +35,17 @@ def test_resolve_decommissioned_model_returns_none_when_unknown():
     message = "The model `unknown-model` has been decommissioned"
     err = _fake_error(message)
     assert _resolve_decommissioned_model("unknown-model", err) is None
+
+
+def test_parse_structured_json_response_exposes_full_raw_response():
+    trailing_marker = "TRAILING_MARKER_987"
+    gibberish = "not json " + ("x" * 250) + trailing_marker
+    with pytest.raises(ValueError) as excinfo:
+        parse_structured_json_response(gibberish)
+    message = str(excinfo.value)
+    assert "LLM did not return JSON." in message
+    assert trailing_marker in message
+    assert gibberish.strip() in message
 
 
 def test_extract_fields_requires_json_object(monkeypatch: pytest.MonkeyPatch):

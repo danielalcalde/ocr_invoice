@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, MutableMapping, Optional, Sequence, Tuple
 
 from .cli_shared import add_extraction_model_args, resolve_extraction_model_from_args
-from .config import AppConfig, get_default_config
+from .config import AppConfig, get_default_config, load_config
 from .extraction_models import ExtractionModel
 from .ocr_llm import ExtractionModel_OCR_LLM
 from .pipeline import normalize_amount_de, process_invoice_bytes, validate_and_format_iban
@@ -453,6 +453,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         action="store_true",
         help="Recursively search for PDFs inside the input directory.",
     )
+    parser.add_argument(
+        "--config",
+        help="Path to a YAML config file (default: bundled config).",
+    )
     args = parser.parse_args(argv)
 
     folder = Path(args.input_dir).expanduser().resolve()
@@ -466,6 +470,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     else:
         report_path = folder / "ocr_evaluation_report.jsonl"
     extraction_model = resolve_extraction_model_from_args(args)
+    app_config = load_config(args.config)
     summary, overall, doc_stats, per_file_errors = evaluate_directory(
         folder,
         report_path=report_path,
@@ -473,6 +478,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         recursive=args.recursive,
         verbose=args.verbose,
         extraction_model=extraction_model,
+        config=app_config,
     )
     print(f"Report written to: {report_path}")
     _print_file_errors(per_file_errors)
