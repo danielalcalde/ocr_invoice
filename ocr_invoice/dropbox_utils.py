@@ -101,10 +101,16 @@ def dropbox_path_is_folder(dbx, path: str) -> bool:
     normalized = normalize_dropbox_path(path)
     if not normalized:
         return True
-    try:
-        metadata = dbx.files_get_metadata(normalized)
-    except Exception:
-        return False
+    metadata = None
+    for _ in range(3):
+        try:
+            metadata = dbx.files_get_metadata(normalized)
+            break;
+        except Exception:
+            time.sleep(1)
+    if metadata is None:
+        metadata = dbx.files_get_metadata(normalized) # last resort
+    
     if FolderMetadata is not None and isinstance(metadata, FolderMetadata):
         return True
     tag = getattr(metadata, ".tag", None) or getattr(metadata, "tag", None)
