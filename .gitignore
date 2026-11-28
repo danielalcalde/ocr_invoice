@@ -9,3 +9,7 @@ build/
 run/
 TODO
 commit_message.md
+
+# Local fine-tuning code, datasets, and dependency entry point
+/finetuning/
+/requirements.txt

@@ -389,7 +389,12 @@ def _append_submit_button(
             writer.add_page(original_page)
         page = writer.pages[0]
         rect = _resolve_button_rect(page, button_rect)
-        _add_submit_widget(writer, page, rect, submit_target, redirect_target)
+        if submit_target:
+            _add_submit_widget(writer, page, rect, submit_target, redirect_target)
+        elif redirect_target:
+            _add_redirect_link(writer, page, rect, redirect_target)
+        else:
+            return pdf_bytes
         output = BytesIO()
         writer.write(output)
         return output.getvalue()
@@ -522,6 +527,40 @@ def _add_submit_widget(writer, page, rect: ButtonRect, submit_target: str, redir
                 NameObject("/BaseFont"): NameObject("/Helvetica"),
             }
         )
+
+
+def _add_redirect_link(writer, page, rect: ButtonRect, redirect_target: str) -> None:
+    deps = (ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject, TextStringObject)
+    if any(component is None for component in deps):  # pragma: no cover
+        return
+    x1, y1, x2, y2 = rect
+    link = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Annot"),
+            NameObject("/Subtype"): NameObject("/Link"),
+            NameObject("/Rect"): ArrayObject(
+                [FloatObject(x1), FloatObject(y1), FloatObject(x2), FloatObject(y2)]
+            ),
+            NameObject("/Border"): ArrayObject([NumberObject(0), NumberObject(0), NumberObject(0)]),
+            NameObject("/A"): DictionaryObject(
+                {
+                    NameObject("/Type"): NameObject("/Action"),
+                    NameObject("/S"): NameObject("/URI"),
+                    NameObject("/URI"): TextStringObject(redirect_target),
+                }
+            ),
+        }
+    )
+    if hasattr(page, "indirect_reference") and page.indirect_reference is not None:
+        link[NameObject("/P")] = page.indirect_reference
+
+    link_ref = writer._add_object(link)
+    annots = page.get(NameObject("/Annots"))
+    if annots is None:
+        page[NameObject("/Annots")] = ArrayObject([link_ref])
+    else:
+        annots_obj = annots.get_object() if hasattr(annots, "get_object") else annots
+        annots_obj.append(link_ref)
 
 
 def _build_button_appearance(width: float, height: float) -> Optional[DecodedStreamObject]:
