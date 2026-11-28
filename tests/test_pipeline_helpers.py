@@ -265,23 +265,21 @@ def test_autorename_local_noop_when_same_file(tmp_path: Path):
     assert target.read_bytes() == b"content"
 
 
-def test_list_local_pdf_candidates_handles_uppercase(tmp_path: Path):
-    upper = tmp_path / "INVOICE.PDF"
-    upper.write_bytes(b"pdfcontent")
-    lower = tmp_path / "invoice.pdf"
-    lower.write_bytes(b"pdfcontent2")
+@pytest.mark.parametrize("filename", ["INVOICE.PDF", "invoice.pdf"])
+def test_list_local_pdf_candidates_handles_uppercase(tmp_path: Path, filename: str):
+    original = tmp_path / filename
+    original.write_bytes(b"pdfcontent")
     # Add an already processed sibling to ensure it is skipped.
     processed = tmp_path / "invoice_qr.PDF"
     processed.write_bytes(b"processed")
 
     candidates, skipped = pipeline_module.list_local_pdf_candidates(tmp_path, recursive=False)
     candidate_names = {p.name for p in candidates}
-    # Both raw variants should be skipped because a processed sibling exists.
-    assert upper.name not in candidate_names
-    assert lower.name not in candidate_names
+    # Test each spelling separately so case-insensitive filesystems also work.
+    assert original.name not in candidate_names
     # processed sibling should always be skipped
     assert processed.name not in candidate_names
-    assert skipped == 3
+    assert skipped == 2
 
 
 def test_build_extraction_context_normalizes_invoice_date():

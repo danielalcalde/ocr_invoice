@@ -1,5 +1,8 @@
 # Project Structure
 
+## Automated Tests (.github/workflows/tests.yml)
+- The test job (line 12) uses Ubuntu 22.04 to retain Python 3.9 build availability while testing Python 3.9–3.12. Uppercase/lowercase PDF filtering cases use separate fixtures so the suite also runs on case-insensitive filesystems.
+
 ## Pipeline (ocr_invoice/pipeline.py)
 - `build_epc_qr_png` (line 36) creates EPC-compliant QR PNG bytes from invoice metadata.
 - `ensure_pdf_size_limit` (line 139) compresses source PDFs above 2 MB (2,000,000 bytes) before extraction. `_resolve_max_pdf_size` (line 45) reads `MAX_PDF_SIZE` at processing time so CLI-loaded `.env` settings apply; zero disables enforcement. `_compress_pdf_stream` (line 193) clones the whole document to preserve forms and metadata while optimizing content streams. Oversized results fail before source replacement.
