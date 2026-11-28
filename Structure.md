@@ -2,13 +2,18 @@
 
 ## Pipeline (ocr_invoice/pipeline.py)
 - `build_epc_qr_png` (line 36) creates EPC-compliant QR PNG bytes from invoice metadata.
-- `ensure_pdf_size_limit` (line 83) recompresses any source PDF above 20&nbsp;MiB (configurable via `MAX_PDF_SIZE`) before extraction, raising when it still fails the limit.
+- `ensure_pdf_size_limit` (line 139) compresses source PDFs above 2 MB (2,000,000 bytes) before extraction. `_resolve_max_pdf_size` (line 45) reads `MAX_PDF_SIZE` at processing time so CLI-loaded `.env` settings apply; zero disables enforcement. `_compress_pdf_stream` (line 193) clones the whole document to preserve forms and metadata while optimizing content streams. Oversized results fail before source replacement.
 - `process_invoice_bytes` (line 651) runs the configured extraction model and prepares QR-ready artifacts.
 - `_process_with_handler` (line 696) keeps backward compatibility for legacy callers while reusing the same handler flow as `process_storage_invoice`.
 - `StorageBackend` + `build_local_backend` / `build_dropbox_backend` (line 627) encapsulate handler factories and folder listings so new storage providers can plug into the same control flow.
 - `process_storage_invoice` / `iter_storage_folder` (lines 752 & 888) expose storage-agnostic helpers that both local and Dropbox wrappers reuse.
 - `_iter_sources` (line 860) centralizes handler orchestration so every storage backend reuses the same processing loop.
 - `build_extraction_context` (line 921) normalizes OCR/LLM output, validates IBANs, and prepares display metadata for PDF embedding.
+
+## PDF Image Compression (ocr_invoice/pdf_compression.py)
+- `compress_pdf_images` (line 10) progressively recompresses embedded RGB/grayscale/CMYK images as JPEGs at quality 85/75/65 and maximum dimensions 2400/2000/1600 pixels, retaining the smallest candidate. It leaves monochrome, transparent, and inline images unchanged, preserving PDF pages, selectable text, forms, and metadata. Requires the base `pypdf[image]` dependency (Pillow).
+- `_process_with_handler` (ocr_invoice/pipeline.py:735) passes the successful compressed bytes to `replace_source` before extraction. `DropboxStorageHandler.replace_source` (ocr_invoice/storage_handlers.py:332) uploads them in overwrite mode before the processed source is renamed.
+- `tests/test_pdf_compression.py` covers real scan compression, resizing, form/text/metadata preservation, late `.env` loading, explicit/disabled limits, Dropbox replacement, and rejection before replacement when the limit cannot be reached.
 
 ## Extraction Models
 - `ExtractionModel_OCR_LLM` (ocr_invoice/ocr_llm.py:12) uploads PDFs to Mistral OCR, joins markdown, and extracts JSON via LiteLLM.

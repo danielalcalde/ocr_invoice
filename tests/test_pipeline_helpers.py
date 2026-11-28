@@ -351,6 +351,7 @@ def test_ensure_pdf_size_limit_raises_when_still_large(monkeypatch: pytest.Monke
         return b"z" * (limit + 100)
 
     monkeypatch.setattr(pipeline_module, "_compress_pdf_stream", fake_compress)
+    monkeypatch.setattr(pipeline_module, "compress_pdf_images", lambda data, **kwargs: data)
     with pytest.raises(ValueError):
         ensure_pdf_size_limit(pdf_bytes, filename="huge.pdf", max_bytes=limit)
 

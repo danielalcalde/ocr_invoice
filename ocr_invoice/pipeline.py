@@ -24,6 +24,7 @@ from .extraction_models import ExtractionModel
 from .llm import extract_fields_with_litellm  # re-exported for tests
 from .ocr import make_ocr  # re-exported for test fixtures
 from .ocr_llm import ExtractionModel_OCR_LLM
+from .pdf_compression import compress_pdf_images
 from .pdf_filters import should_process_pdf_path
 from .pdf_generation import create_editable_invoice_pdf, embed_ocr_metadata
 from .storage_handlers import (
@@ -38,7 +39,7 @@ from .storage_handlers import autorename_local as _autorename_local
 EPC_MIN_AMOUNT = 0.01
 EPC_MAX_AMOUNT = 999_999_999.99
 EPC_MAX_NAME_LENGTH = 70
-DEFAULT_MAX_SOURCE_PDF_BYTES = 20 * 1024 * 1024  # 20 MiB
+DEFAULT_MAX_SOURCE_PDF_BYTES = 2_000_000  # 2 MB
 
 
 def _resolve_max_pdf_size() -> int:
@@ -56,7 +57,7 @@ def _resolve_max_pdf_size() -> int:
     return max(parsed, 0)
 
 
-MAX_SOURCE_PDF_BYTES = _resolve_max_pdf_size()
+MAX_SOURCE_PDF_BYTES = DEFAULT_MAX_SOURCE_PDF_BYTES
 
 
 def _resolve_extraction_model_instance(extraction_model: Optional[ExtractionModel]) -> ExtractionModel:
@@ -139,7 +140,7 @@ def ensure_pdf_size_limit(
     original_bytes: bytes,
     *,
     filename: str,
-    max_bytes: int = MAX_SOURCE_PDF_BYTES,
+    max_bytes: Optional[int] = None,
 ) -> bytes:
     """Ensure a PDF payload stays below ``max_bytes`` by recompressing if necessary.
 
@@ -149,8 +150,9 @@ def ensure_pdf_size_limit(
         Raw PDF bytes read from local storage or Dropbox.
     filename : str
         Human readable identifier used in error/debug messages.
-    max_bytes : int, default MAX_SOURCE_PDF_BYTES
-        Maximum allowed payload size before OCR/extraction kicks in.
+    max_bytes : int, optional
+        Maximum allowed payload size before OCR/extraction. Defaults to the
+        current MAX_PDF_SIZE environment value, or 2 MB. Zero disables the limit.
 
     Returns
     -------
@@ -164,13 +166,15 @@ def ensure_pdf_size_limit(
         If recompression still exceeds ``max_bytes`` or the PDF cannot be parsed.
     """
 
-    limit = int(max_bytes)
+    limit = _resolve_max_pdf_size() if max_bytes is None else int(max_bytes)
     if limit <= 0:
         return original_bytes
     current_size = len(original_bytes)
     if current_size <= limit:
         return original_bytes
     compressed = _compress_pdf_stream(original_bytes, filename)
+    if len(compressed) > limit:
+        compressed = compress_pdf_images(compressed, filename=filename, max_bytes=limit)
     compressed_size = len(compressed)
     if compressed_size <= limit:
         reduction_kib = (current_size - compressed_size) / 1024
@@ -193,8 +197,8 @@ def _compress_pdf_stream(original_bytes: bytes, filename: str) -> bytes:
         raise ValueError(f"Unable to parse {filename} for compression: {exc}") from exc
 
     writer = PdfWriter()
-    for page in reader.pages:
-        new_page = writer.add_page(page)
+    writer.clone_document_from_reader(reader)
+    for new_page in writer.pages:
         try:
             new_page.compress_content_streams()
         except Exception:
@@ -752,7 +756,6 @@ def _process_with_handler(
         prepared_bytes = ensure_pdf_size_limit(
             original_bytes,
             filename=filename,
-            max_bytes=MAX_SOURCE_PDF_BYTES,
         )
         if prepared_bytes is not original_bytes:
             handler.replace_source(prepared_bytes)

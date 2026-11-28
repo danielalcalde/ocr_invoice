@@ -23,7 +23,7 @@ ocr-invoice ./invoices/sample.pdf              # local file
 ocr-invoice /Remote/Folder --storage dropbox   # Dropbox path
 ```
 
-Use `--output-dir` to redirect artifacts and `--debug` to keep originals in place. Source PDFs are auto-recompressed before processing; override the 20 MiB limit via `MAX_PDF_SIZE` (bytes) in your shell or `.env` file.
+Use `--output-dir` to redirect artifacts and `--debug` to keep originals in place. Source PDFs above 2 MB (2,000,000 bytes) are compressed before processing and the compressed source replaces the stored original, including on Dropbox. Compression first optimizes PDF streams, then progressively recompresses and resizes embedded scan images when needed, preserving pages and selectable text. Override the limit via `MAX_PDF_SIZE` (bytes) in your shell or `.env` file; `0` disables the limit. Files that still exceed the limit fail before replacement or extraction.
 
 ## Dropbox Setup
 
