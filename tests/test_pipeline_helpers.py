@@ -302,6 +302,22 @@ def test_build_extraction_context_normalizes_invoice_date():
     assert context.extracted_display["Datum der Rechnung"] == "11.03.2025"
 
 
+@pytest.mark.parametrize("date_key", ["invoice_date", "date", "Datum", "Rezeptdatum", "Ausstellungsdatum"])
+def test_prescription_filename_includes_issue_date(date_key):
+    context = build_extraction_context(
+        filename="prescription.pdf",
+        pages_md="",
+        extracted={
+            date_key: "11.03.2025",
+            "amount": "0.00",
+            "reason": "Physiotherapie",
+            "is_prescription": True,
+        },
+    )
+    assert context.extracted_internal_norm["invoice_date"] == "11.03.2025"
+    assert pipeline_module._build_artifact_base(context) == "11.03.25_physiotherapie_0.00_prescription"
+
+
 def test_compress_pdf_stream_shrinks_redundant_text():
     pdf_bytes = _build_sample_pdf_bytes(pages=4)
     compressed = pipeline_module._compress_pdf_stream(pdf_bytes, "sample.pdf")

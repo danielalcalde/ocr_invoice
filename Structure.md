@@ -26,6 +26,7 @@
 - `_handle_processing_failure` (line 125) unifies the rename + error-log workflow for both handlers.
 
 ## Configuration (ocr_invoice/config.py)
+- Prescription dates: `EXTERNAL_ALIASES` (ocr_invoice/config.py:29) maps `date`, `Datum`, `Rezeptdatum`, and `Ausstellungsdatum` to `invoice_date` through `AppConfig.to_internal` (line 65). The default prompt (ocr_invoice/default_config.yaml:4) requests the prescription issue date in `invoice_date`, excluding the patient's date of birth. `build_new_name` (ocr_invoice/pipeline.py:556) uses that normalized date, and `_build_artifact_base` (line 810) adds the prescription suffix.
 - `EXTERNAL_ALIASES` (line 26) maps common German labels (e.g., "Datum der Rechnung", "Betrag", "Verwendungszweck") to internal field names so localized inputs normalize cleanly.
 - `AppConfig.map_form_fields` (line 82) normalizes POSTed PDF form values (including `field_{idx}` widgets) into internal names so both the form server and evaluation CLI share identical mapping logic.
 - `load_config` (line 153) backfills missing field definitions with identity mappings and injects `EXTERNAL_ALIASES` into `external_to_internal` for tolerant field mapping.

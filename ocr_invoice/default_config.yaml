@@ -1,7 +1,7 @@
 llm:
   prompt: |-
     This document is either a medical bill (Rechnung) or a medical prescription (Rezept) written in German.
-    If it is a prescription, set the field "is_prescription" to true and fill the fields for amount, date, and reason, and leave IBAN and reference empty.
+    If it is a prescription, set the field "is_prescription" to true and fill "amount", "invoice_date", and "reason", and leave IBAN and reference empty. Put the prescription issue date (Ausstellungsdatum or Rezeptdatum) in "invoice_date", using DD.MM.YYYY; do not use the patient date of birth or a separate "date" key.
     If it is a bill, extract the payment instructions.
     Extract recipient, IBAN, amount, invoice date, reference  and a short reason (one or two words) for the visit (reason).
     For the reference field, follow instructions on the bill or provide the invoice number, codes or other relevant information present in the bill.
