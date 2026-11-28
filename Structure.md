@@ -1,6 +1,7 @@
 # Project Structure
 
 ## Automated Tests (.github/workflows/tests.yml)
+- Dependency compatibility: `setup.cfg` (line 27) constrains ReportLab to 4.x on Python 3.9 because ReportLab 5 rejects that interpreter at import time. Python 3.10+ keeps the unrestricted dependency.
 - The test job (line 12) uses Ubuntu 22.04 to retain Python 3.9 build availability while testing Python 3.9–3.12. Uppercase/lowercase PDF filtering cases use separate fixtures so the suite also runs on case-insensitive filesystems.
 
 ## Pipeline (ocr_invoice/pipeline.py)
