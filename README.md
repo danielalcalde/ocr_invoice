@@ -73,5 +73,7 @@ ocr-invoice-eval --input-dir ./invoices --report evaluation/report.jsonl
 
 Use the same flags as the main CLI (`--model`, `--ocr`, `--extraction-backend`, `--vision-*`) to benchmark alternative setups.
 
+The evaluator loads `.env` from the working directory or its parents. Use `--env-file ~/funprojects/ocr_invoice/run/.env` to select another credentials file; existing environment variables take precedence. OpenRouter models require `OPENROUTER_API_KEY`.
+
 ## Disclaimer
 Much of the code for this application was written with the help of Codex. This is the first project in which I have used AI to such an extent. However, I reviewed all the code and often had to change the structure, since Codex tended to produce spaghetti code. Please note that the automatically generated tests were not audited.

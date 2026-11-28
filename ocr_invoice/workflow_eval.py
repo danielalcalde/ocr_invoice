@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, MutableMapping, Optional, Sequence, Tuple
 
+from dotenv import find_dotenv, load_dotenv
+
 from .cli_shared import add_extraction_model_args, resolve_extraction_model_from_args
 from .config import AppConfig, get_default_config, load_config
 from .extraction_models import ExtractionModel
@@ -457,7 +459,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "--config",
         help="Path to a YAML config file (default: bundled config).",
     )
+    parser.add_argument(
+        "--env-file",
+        help="Path to API credentials (default: discover .env from the working directory).",
+    )
     args = parser.parse_args(argv)
+
+    if args.env_file:
+        env_path = Path(args.env_file).expanduser().resolve()
+        if not env_path.is_file():
+            parser.error(f"Environment file not found: {env_path}")
+        load_dotenv(env_path, override=False)
+    else:
+        load_dotenv(find_dotenv(usecwd=True), override=False)
 
     folder = Path(args.input_dir).expanduser().resolve()
     print(f"Evaluating PDFs in folder: {folder}")

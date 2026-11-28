@@ -48,6 +48,7 @@
 - Shell helpers `workflow_test.sh` and `workflow_test_vllm.sh` demonstrate quick local/evaluation loops for text and vision pipelines respectively.
 
 ## Evaluation Workflow (ocr_invoice/workflow_eval.py)
+- `main` (line 405) loads API credentials from `--env-file` (with `~` expansion and file validation), or discovers `.env` from the working directory, before building the extraction model. Existing environment variables take precedence over file values.
 - `compare_pdf_values` (line 318) re-runs extraction on original invoices and compares them with editable QR PDF fields.
 - `evaluate_directory` (line 283) iterates matching PDFs, writes JSONL reports, and aggregates accuracy statistics for IBAN/amount/date/reference fields.
 - `main` (line 403) now mirrors the primary CLI by accepting `--config`, loading custom YAML prompts via `load_config`, and passing the resulting `AppConfig` through to `evaluate_directory` plus extraction models.

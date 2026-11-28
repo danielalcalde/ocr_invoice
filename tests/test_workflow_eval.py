@@ -4,6 +4,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import List, Tuple
 
+import os
+
 import pytest
 
 from ocr_invoice import workflow_eval
@@ -185,12 +187,18 @@ def test_evaluate_directory_verbose_prints_progress(
     assert "[1/1] Evaluating" in output
 
 
-def test_main_honors_custom_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+@pytest.mark.parametrize("existing_key", [None, "existing-test-key"])
+def test_main_honors_custom_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, existing_key) -> None:
     input_dir = tmp_path / "cases"
     input_dir.mkdir()
     report_path = tmp_path / "custom_report.jsonl"
     config_path = tmp_path / "custom_config.yaml"
     config_path.write_text("dummy", encoding="utf-8")
+    env_path = tmp_path / "credentials.env"
+    env_path.write_text("OPENROUTER_API_KEY=file-test-key\n", encoding="utf-8")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    if existing_key:
+        monkeypatch.setenv("OPENROUTER_API_KEY", existing_key)
 
     sentinel_config = object()
     sentinel_model = object()
@@ -201,6 +209,7 @@ def test_main_honors_custom_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
         return sentinel_config
 
     def fake_resolve(args):
+        assert os.environ["OPENROUTER_API_KEY"] == (existing_key or "file-test-key")
         recorded["resolve_called"] = True
         return sentinel_model
 
@@ -238,6 +247,8 @@ def test_main_honors_custom_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
             str(report_path),
             "--config",
             str(config_path),
+            "--env-file",
+            str(env_path),
         ]
     )
 
@@ -245,3 +256,9 @@ def test_main_honors_custom_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     assert recorded["config_path"] == str(config_path)
     assert recorded["folder"] == input_dir
     assert recorded["report_path"] == report_path
+
+
+def test_main_rejects_missing_env_file(tmp_path: Path):
+    with pytest.raises(SystemExit) as exc:
+        workflow_eval.main(["--input-dir", str(tmp_path), "--env-file", str(tmp_path / "missing.env")])
+    assert exc.value.code == 2
